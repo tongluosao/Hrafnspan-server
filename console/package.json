@@ -1,0 +1,35 @@
+{
+  "name": "hrafnspan-console",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Hrafnspan 服务端控制台（登录 / 设备 / 账号安全 / 健康自检），构建产物由 Worker 同源托管",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "node scripts/sync-docs.mjs && vite",
+    "build": "tsc --noEmit && node scripts/sync-docs.mjs && vite build",
+    "preview": "vite preview --port 8798",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@heroui/react": "^3.2.8",
+    "@heroui/styles": "^3.2.8",
+    "@internationalized/date": "^3.12.4",
+    "@tailwindcss/vite": "^4.3.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

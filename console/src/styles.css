@@ -1,0 +1,112 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+/* 品牌强调色：靛蓝偏一点青，和桌面端外壳的强调色保持一致。 */
+:root {
+  --accent: #6d7cff;
+  --accent-foreground: #ffffff;
+  --radius: 0.75rem;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: 'Segoe UI Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Microsoft YaHei', sans-serif;
+  background: #07080c;
+  color: #e7e9f2;
+  -webkit-font-smoothing: antialiased;
+}
+
+.orm-auth-card {
+  background: #111420;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 1.5rem;
+  box-shadow: 0 28px 80px -40px rgba(0, 0, 0, 0.95);
+}
+
+/* 控制台底纹：极淡的径向光，避免大面积纯黑显得死板。 */
+.orm-app-bg {
+  background:
+    radial-gradient(1100px 700px at 8% -10%, rgba(109, 124, 255, 0.16), transparent 60%),
+    radial-gradient(900px 600px at 100% 0%, rgba(45, 212, 191, 0.08), transparent 55%),
+    #07080c;
+}
+
+.orm-sidebar {
+  background: linear-gradient(180deg, rgba(18, 20, 30, 0.92), rgba(10, 11, 16, 0.96));
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.orm-topbar {
+  background: rgba(9, 10, 15, 0.78);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.orm-mono {
+  font-family: 'Cascadia Mono', 'JetBrains Mono', Consolas, 'SFMono-Regular', monospace;
+  font-size: 12px;
+  letter-spacing: -0.01em;
+}
+
+.orm-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+.orm-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.orm-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+/* 高亮数据卡里的数字，避免和说明文字同权重。 */
+.orm-stat-value {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+/* 恢复码：两列等宽，手机上收一列，避免十行把页面拉得很长。 */
+.orm-recovery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 24px;
+  margin-top: 6px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+@media (max-width: 640px) {
+  .orm-recovery-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@keyframes orm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.orm-rise {
+  animation: orm-rise 220ms ease-out both;
+}

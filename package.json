@@ -1,0 +1,33 @@
+{
+  "name": "hrafnspan-server",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "wrangler dev --port 8799",
+    "dev:console": "npm --prefix console run dev",
+    "build": "npm --prefix console run build",
+    "console:install": "npm --prefix console install",
+    "console:build": "npm --prefix console run build",
+    "console:test": "npm --prefix console test",
+    "test:all": "npm test && npm run console:test",
+    "deploy": "node scripts/deploy.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "types": "wrangler types",
+    "db:migrate:local": "wrangler d1 migrations apply hrafnspan --local",
+    "db:migrate:remote": "wrangler d1 migrations apply hrafnspan --remote",
+    "deploy:auto": "node scripts/deploy.mjs",
+    "deploy:auto:ps": "node scripts/deploy.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.9.2",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.168.0"
+  }
+}

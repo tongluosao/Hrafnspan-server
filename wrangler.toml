@@ -1,0 +1,75 @@
+name = "hrafnspan-server"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# 非机密运行参数。生产也用它，改值走 wrangler.toml 或 dashboard 的变量即可。
+[vars]
+# 中继策略三选一：off（只打洞）/ vps（部署者自建 relay）/ turn（Cloudflare Realtime TURN 短期凭据）。
+# vps 另需 RELAY_URL + RELAY_ADDR，都必须是 host:port（非法值 500 relay_misconfigured）；RELAY_PROBE="on" 时
+# /healthz 对 RELAY_ADDR 做一次 TCP 探测（默认 off，超时 RELAY_PROBE_TIMEOUT_MS=1500）。
+# turn 另需 TURN_KEY_ID + TURN_KEY_SECRET（用 wrangler secret put，不要写进本文件）；TURN_TTL_SECONDS 默认 86400。
+RELAY_MODE = "off"
+# 公开注册：off = 只能凭邀请码。首个管理员注册成功后，服务端会把 off 写进 D1 运行时配置；
+# 之后要临时开放注册，去控制台「邮件与中继 → 注册 → 允许公开注册」，改这一行不会覆盖库里的值。
+ALLOW_REGISTRATION = "off"
+# 邮件重置密码（可选）。EMAIL_PROVIDER 留 "off" 时接口仍返回 200，只是不发信；改 "resend" 前先确认
+# EMAIL_FROM 的域名已在 Resend 验证过。RESEND_API_KEY 是机密，用 `wrangler secret put RESEND_API_KEY` 配置。
+EMAIL_PROVIDER = "off"
+EMAIL_FROM = "Hrafnspan <no-reply@example.com>"
+# 重置链接前缀：邮件里拼成 {RESET_BASE_URL}/#/reset?token=...。代码里没有默认域名，建议用
+# `npx wrangler secret put RESET_BASE_URL` 注入（不随仓库走）；留空则密码重置不发信（接口仍 200）。
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hrafnspan"
+# 占位 UUID：首次部署跑 `npm run deploy`，脚本会建库并把真实 ID 写回这一行。
+# 之后直接 `npx wrangler deploy` 也能用（控制台由下面的 [build] 自动构建）。
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# 每日 D1 备份到 R2。默认注释掉：没有绑定时跳过备份并记 {"evt":"backup.skipped"}，不会让 Cron 失败。
+# 建桶：npx wrangler r2 bucket create hrafnspan-backups；桶必须保持私有（备份是含密码哈希/CSRF/token 哈希的完整快照）。
+# [[r2_buckets]]
+# binding = "BACKUP_BUCKET"
+# bucket_name = "hrafnspan-backups"
+
+[[durable_objects.bindings]]
+name = "AUTH"
+class_name = "AuthDO"
+
+[[durable_objects.bindings]]
+name = "DEVICES"
+class_name = "DeviceDO"
+
+[[durable_objects.bindings]]
+name = "SESSIONS"
+class_name = "SessionDO"
+
+# 构建钩子：裸 `wrangler deploy` 也会先把控制台编到 console/dist（已是最新则跳过）。
+# 依赖装好、dist 新鲜时这条命令几乎不耗时；wrangler dev 同样受益。
+[build]
+command = "node scripts/build-console.mjs"
+
+# 控制台静态资源：与 Worker 同源。构建：npm --prefix console run build -> console/dist；命中 dist 的请求由资源层直出，
+# 其余路径（含 /api/*、/healthz）交给 Worker。not_found_handling 保留 SPA 值，控制台用 hash 路由，不依赖服务端重写。
+[assets]
+directory = "./console/dist"
+not_found_handling = "single-page-application"
+
+# 三个 DO 命名空间：账号、设备（在线状态/离线收件箱/限流）、会话会合。
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AuthDO", "DeviceDO", "SessionDO"]
+
+# 自定义域名（可选）：没在这里配也能用 workers.dev 的地址。要用自己的域名时取消注释，
+# custom_domain = true 会让 Cloudflare 自动建 DNS 记录并签发证书。
+# [[routes]]
+# pattern = "example.com"
+# custom_domain = true
+
+# 定时任务（Cron Triggers）：src/index.ts 的 scheduled 按 controller.cron 分派。
+# - "17 3 * * *"  每天 03:17 UTC 清理过期数据（逻辑同 POST /api/admin/cleanup）；
+# - "23 2 * * *"  每天 02:23 UTC 把 D1 关键表备份到 R2（保留 14 天，没有 BACKUP_BUCKET 则跳过）；
+# - "*/5 * * * *" 每 5 分钟评估登录失败率告警（>80% 且样本 ≥50，同一 key 15 分钟去重）。
+[triggers]
+crons = ["17 3 * * *", "23 2 * * *", "*/5 * * * *"]

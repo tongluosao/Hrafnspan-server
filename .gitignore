@@ -1,0 +1,12 @@
+node_modules/
+.wrangler/
+dist/
+coverage/
+# 本地文档（设计记录、部署记录），不进仓库
+/docs-debug/
+# 控制台构建时由 scripts/sync-docs.mjs 生成（源文件是 docs/RELAY-TURN.md）
+console/public/docs/
+*.log
+.dev.vars
+.env
+*.tsbuildinfo

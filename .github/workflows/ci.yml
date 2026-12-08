@@ -1,0 +1,52 @@
+name: CI
+
+# 服务端自有 CI：与客户端仓库分开（两个仓库、两套依赖）。
+# 这里不部署、不碰远程 D1 —— 部署仍走 scripts/deploy.ps1 与人工确认。
+"on":
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # wrangler 只在测试里被 vitest 的 workers 池加载，不需要真实凭据。
+  CI: "1"
+
+jobs:
+  worker:
+    name: Worker（typecheck / vitest）
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  console:
+    name: 控制台（typecheck / vitest / build）
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: console/package-lock.json
+      - run: npm --prefix console ci
+      - run: npm --prefix console run typecheck
+      - run: npm --prefix console test
+      # build 会先 tsc --noEmit，再同步 docs 与打包；产物不入库，只验证能打出来。
+      - run: npm --prefix console run build

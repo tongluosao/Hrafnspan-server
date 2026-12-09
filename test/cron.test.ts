@@ -29,10 +29,10 @@ interface ScheduledLog {
   deleted: { audit: number; sessions: number; invites: number };
 }
 
-async function runScheduled(): Promise<ScheduledLog> {
+async function runScheduled(controller = {} as ScheduledController): Promise<ScheduledLog> {
   const spy = vi.spyOn(console, 'log').mockImplementation(() => {});
   try {
-    await worker.scheduled({} as ScheduledController, workerEnv, {
+    await worker.scheduled(controller, workerEnv, {
       waitUntil: () => {},
       passThroughOnException: () => {},
     } as unknown as ExecutionContext);
@@ -50,6 +50,12 @@ beforeEach(async () => {
 });
 
 describe('Cron 定时清理', () => {
+  it('共享触发器在 UTC 03:20 运行每日清理', async () => {
+    const old = await insertAudit(Date.now() - 120 * DAY);
+    await runScheduled({ cron: '*/5 * * * *', scheduledTime: Date.UTC(2026, 11, 9, 3, 20) } as ScheduledController);
+    expect(await auditExists(old)).toBe(false);
+  });
+
   it('删掉过期审计、保留保留期内的行，并且是幂等的', async () => {
     const old = await insertAudit(Date.now() - 120 * DAY);
     const recent = await insertAudit(Date.now() - 10 * DAY);

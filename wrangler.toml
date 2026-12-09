@@ -67,9 +67,8 @@ new_sqlite_classes = ["AuthDO", "DeviceDO", "SessionDO"]
 # pattern = "example.com"
 # custom_domain = true
 
-# 定时任务（Cron Triggers）：src/index.ts 的 scheduled 按 controller.cron 分派。
-# - "17 3 * * *"  每天 03:17 UTC 清理过期数据（逻辑同 POST /api/admin/cleanup）；
-# - "23 2 * * *"  每天 02:23 UTC 把 D1 关键表备份到 R2（保留 14 天，没有 BACKUP_BUCKET 则跳过）；
-# - "*/5 * * * *" 每 5 分钟评估登录失败率告警（>80% 且样本 ≥50，同一 key 15 分钟去重）。
+# 单条 Cron：每 5 分钟评估登录失败率告警；按事件的 UTC 计划时间分派每日任务。
+# 02:25 备份 D1 到 R2（无 BACKUP_BUCKET 则跳过）；03:20 清理过期数据。
+# 只占用账号 1 个 Cron 配额。
 [triggers]
-crons = ["17 3 * * *", "23 2 * * *", "*/5 * * * *"]
+crons = ["*/5 * * * *"]

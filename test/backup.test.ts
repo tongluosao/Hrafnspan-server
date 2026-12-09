@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker from '../src/index';
 import type { Env } from '../src/env';
 import {
-  BACKUP_CRON,
   BACKUP_PREFIX,
   BACKUP_RETENTION_DAYS,
   BACKUP_TABLES,
@@ -190,12 +189,12 @@ describe('D1 -> R2 备份', () => {
     expect(bucket.objects.has('other/keep.txt')).toBe(true);
   });
 
-  it('scheduled 按 BACKUP_CRON 分派备份；wrangler.toml 登记了 cron 与 R2 绑定示例', async () => {
+  it('共享 Cron 在 UTC 02:25 分派备份，且只登记一个触发器', async () => {
     const bucket = new FakeBucket();
     setBucket(bucket);
     const spy = vi.spyOn(console, 'log').mockImplementation(() => {});
     try {
-      await worker.scheduled({ cron: BACKUP_CRON } as ScheduledController, workerEnv, {
+      await worker.scheduled({ cron: '*/5 * * * *', scheduledTime: Date.UTC(2026, 10, 29, 2, 25) } as ScheduledController, workerEnv, {
         waitUntil: () => {},
         passThroughOnException: () => {},
       } as unknown as ExecutionContext);
@@ -208,7 +207,6 @@ describe('D1 -> R2 备份', () => {
     expect([...bucket.objects.keys()].some((key) => key.endsWith('/manifest.json'))).toBe(true);
     expect(await countAudit('backup_completed')).toBe(1);
 
-    expect(wranglerToml).toContain(BACKUP_CRON);
     expect(wranglerToml).toContain('BACKUP_BUCKET');
     const match = /crons\s*=\s*\[([^\]]*)\]/.exec(wranglerToml);
     expect(match).toBeTruthy();
@@ -216,7 +214,7 @@ describe('D1 -> R2 备份', () => {
       .split(',')
       .map((item) => item.trim().replace(/^"|"$/g, ''))
       .filter((item) => item.length > 0);
-    expect(expressions).toContain(BACKUP_CRON);
+    expect(expressions).toEqual(['*/5 * * * *']);
     for (const expression of expressions) expect(expression.split(/\s+/).length).toBe(5);
   });
 });

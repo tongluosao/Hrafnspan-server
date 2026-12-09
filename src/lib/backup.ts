@@ -9,7 +9,7 @@ import type { Env } from '../env';
 import { writeAudit } from './audit';
 import { DAY_MS } from './retention';
 
-/** 备份 Cron 表达式（wrangler.toml 的 [triggers] crons 必须有一模一样的值）。 */
+/** 旧版备份 Cron：保留分派兼容；当前由共享五分钟触发器在 UTC 02:25 执行。 */
 export const BACKUP_CRON = '23 2 * * *';
 /** 对象前缀；保留期只在这个前缀下生效，不会误删同桶其它对象。 */
 export const BACKUP_PREFIX = 'backups';

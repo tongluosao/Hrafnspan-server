@@ -20,8 +20,8 @@ import { authenticate } from './api/session-auth';
 import type { AuthContext } from './api/session-auth';
 import { answerSession, closeSession, createSession, kickSession, listSessions, readSession } from './api/sessions';
 import { writeAudit } from './lib/audit';
-import { ALERT_CRON, evaluateLoginFailureAlert, trackBlockedRequest } from './lib/alert';
-import { BACKUP_CRON, runBackup } from './lib/backup';
+import { evaluateLoginFailureAlert, trackBlockedRequest } from './lib/alert';
+import { runBackup } from './lib/backup';
 import {
   hitRateLimit,
   loginIpMaxPerWindow,
@@ -38,6 +38,7 @@ import {
   resetRateLimit,
   resetWindowMs,
 } from './lib/ratelimit';
+import { scheduledJobs } from './lib/schedule';
 import { cleanupMaintenance } from './lib/retention';
 import { SESSION_TTL_SECONDS, clearSessionCookie, clientIp, errorJson, json, sessionCookie } from './lib/http';
 import { sha256Hex } from './lib/crypto';
@@ -70,9 +71,6 @@ const AUTH_OPS = new Set([
   // 重发必须登录：否则任何人都能拿别人的邮箱触发发信（邮件轰炸 + 发信额度消耗）。
   '/resend-verification',
 ]);
-
-/** 清理 Cron：必须与 wrangler.toml [triggers] crons 里的表达式逐字一致。 */
-const CLEANUP_CRON = '17 3 * * *';
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -176,22 +174,16 @@ export default {
     return errorJson(404, 'not_found');
   },
 
-  /**
-   * 定时入口：wrangler.toml 的 [triggers] crons 有三条，按 controller.cron 分派——
-   * 清理（同 cleanupMaintenance）、每日 D1 备份到 R2、每 5 分钟评估登录失败率告警。
-   * cron 为空（本地 /__scheduled、测试）时仍按旧行为跑清理。这里没有操作人，故不写用户审计。
-   */
+  /** 单条五分钟 Cron：每次评估告警，每天 UTC 02:25 备份、03:20 清理。 */
   async scheduled(controller: ScheduledController, env: Env, _ctx: ExecutionContext): Promise<void> {
     const cron = typeof controller?.cron === 'string' ? controller.cron : '';
-
-    if (cron === BACKUP_CRON) {
-      const started = Date.now();
-      const result = await runBackup(env);
-      console.log(JSON.stringify({ evt: 'backup.cron', ok: result.ok, skipped: result.skipped, ms: Date.now() - started }));
+    const jobs = scheduledJobs(cron, controller?.scheduledTime);
+    if (!jobs.known) {
+      console.warn(JSON.stringify({ evt: 'cron.unknown', cron }));
       return;
     }
 
-    if (cron === ALERT_CRON) {
+    if (jobs.alert) {
       const started = Date.now();
       try {
         const result = await evaluateLoginFailureAlert(env);
@@ -199,14 +191,15 @@ export default {
       } catch (error) {
         console.error(JSON.stringify({ evt: 'alert.cron_failed', error: String(error), ms: Date.now() - started }));
       }
-      return;
     }
 
-    if (cron !== '' && cron !== CLEANUP_CRON) {
-      // 新增 cron 却忘了在这里分派时，别让它悄悄跑一遍清理。
-      console.warn(JSON.stringify({ evt: 'cron.unknown', cron }));
-      return;
+    if (jobs.backup) {
+      const started = Date.now();
+      const result = await runBackup(env);
+      console.log(JSON.stringify({ evt: 'backup.cron', ok: result.ok, skipped: result.skipped, ms: Date.now() - started }));
     }
+
+    if (!jobs.cleanup) return;
 
     const started = Date.now();
     try {

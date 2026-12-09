@@ -35,7 +35,8 @@ function newestMtime(dir) {
 }
 
 if (!existsSync(join(consoleDir, 'node_modules'))) {
-  run(['install', '--no-audit', '--no-fund'], consoleDir);
+  const install = existsSync(join(consoleDir, 'package-lock.json')) ? 'ci' : 'install';
+  run([install, '--include=dev', '--no-audit', '--no-fund'], consoleDir);
 }
 
 const built = join(dist, 'index.html');

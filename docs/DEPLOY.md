@@ -39,6 +39,15 @@ npm run deploy               # 等价：node scripts/deploy.mjs
 
 已经建好库、`database_id` 已是真实值之后，也可以直接 `npx wrangler deploy`：控制台由 `wrangler.toml` 的 `[build]` 自动构建，不必先手动 `npm run build`。首次部署仍建议用 `npm run deploy`，因为要建库并回填 `database_id`。
 
+### 使用 Cloudflare Workers Builds 一键部署
+
+- 根目录：仓库根目录；构建命令：`npm run build`；部署命令保留默认的 `npx wrangler deploy`。
+- 构建脚本自动安装 `console/` 的独立依赖并编译。检测到 Cloudflare 的 `WORKERS_CI=1` 后，自动查找或创建 `hrafnspan` 数据库、将真实 ID 写入当前构建目录的 `wrangler.toml`，并应用迁移。
+- 重复构建复用同名数据库，迁移只执行尚未应用的部分，无需手动建库或将数据库 ID 提交回 Git。
+- 构建 API Token 需有目标账号的 **D1 编辑**权限；如凭证无法确定账号，在构建变量中设置 `CLOUDFLARE_ACCOUNT_ID`。权限不足会停止构建并明确报错。
+- 本地或普通 GitHub CI 的 `npm run build` 只构建控制台，不访问远端数据库。本地完整部署仍用 `npm run deploy`。
+- 此自动初始化针对当前配置中的数据库；非生产分支若启用构建，也会使用该库。预览环境需要独立数据库时，应先配置独立的数据库名称与绑定。
+
 默认用 `*.workers.dev` 地址即可，不需要域名。要用自己的域名时，取消 `wrangler.toml` 末尾 `[[routes]]` 的注释并把 `pattern` 改成你的域名，重新部署即可自动建 DNS 与证书。
 
 ## 运行参数

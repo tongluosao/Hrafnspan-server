@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "wrangler dev --port 8799",
     "dev:console": "npm --prefix console run dev",
-    "build": "npm --prefix console run build",
+    "build": "node scripts/build.mjs",
     "console:install": "npm --prefix console install",
     "console:build": "npm --prefix console run build",
     "console:test": "npm --prefix console test",

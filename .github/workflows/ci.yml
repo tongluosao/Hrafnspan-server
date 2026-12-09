@@ -31,6 +31,7 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+      - run: node --test scripts/prepare-database.test.mjs
       - run: npm run typecheck
       - run: npm test
 
@@ -44,9 +45,11 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: console/package-lock.json
-      - run: npm --prefix console ci
+          cache-dependency-path: |
+            package-lock.json
+            console/package-lock.json
+      # Exercise the same root-only install and build entry as Workers Builds.
+      - run: npm ci
+      - run: npm run build
       - run: npm --prefix console run typecheck
       - run: npm --prefix console test
-      # build 会先 tsc --noEmit，再同步 docs 与打包；产物不入库，只验证能打出来。
-      - run: npm --prefix console run build

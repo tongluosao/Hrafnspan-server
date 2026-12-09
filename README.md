@@ -16,6 +16,8 @@ Hrafnspan 远控的**账号与控制面信令服务**：负责设备登记、登
 
 ## 部署
 
+Cloudflare Workers Builds 一键部署：连接本仓库，构建命令填 `npm run build`，部署命令保留 `npx wrangler deploy`。构建时自动创建或复用 `hrafnspan` 数据库、绑定并应用迁移；构建凭证需有目标账号的 D1 编辑权限。
+
 前置：Cloudflare 账号（免费档即可）、Node ≥ 22。
 
 ```bash

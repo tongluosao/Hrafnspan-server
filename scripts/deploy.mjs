@@ -7,12 +7,11 @@
  * 依赖：Node >= 22（wrangler 与 fetch 都走它）。
  */
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { prepareDatabase } from './prepare-database.mjs';
 
 const repo = dirname(dirname(fileURLToPath(import.meta.url)));
-const dbName = process.env.DB_NAME || 'hrafnspan';
 const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 // Windows 上 npx/npm 是 .cmd，Node 不能直接 execFile，必须交给 shell 解析。
 const shell = process.platform === 'win32';
@@ -31,12 +30,6 @@ function capture(args) {
   return result.stdout ?? '';
 }
 
-function run(args) {
-  const result = spawnSync(npx, ['--yes', 'wrangler', ...args], { cwd: repo, stdio: 'inherit', shell });
-  if (result.status !== 0) fail('wrangler ' + args.join(' ') + ' 失败');
-  return result;
-}
-
 // 1) 登录检查：非交互环境不会弹浏览器，先把话说清楚。
 say('检查 Cloudflare 登录状态');
 try {
@@ -45,43 +38,12 @@ try {
   fail('还没登录。先在本机跑一次：npx wrangler login（或在 CI 里设 CLOUDFLARE_API_TOKEN）');
 }
 
-// 2) D1：有就复用，没有才建。
-say('查找 D1 数据库 ' + dbName);
-const findDatabase = () => {
-  try {
-    const list = JSON.parse(capture(['d1', 'list', '--json']));
-    if (!Array.isArray(list)) return '';
-    const hit = list.find((db) => db && db.name === dbName);
-    return hit && hit.uuid ? hit.uuid : '';
-  } catch {
-    return '';
-  }
-};
-
-let databaseId = findDatabase();
-if (!databaseId) {
-  say('没有这个库，创建 ' + dbName);
-  run(['d1', 'create', dbName]);
-  databaseId = findDatabase();
-  if (!databaseId) fail('建库后仍读不到 database_id，请手动把 wrangler d1 create 的输出粘进 wrangler.toml');
-} else {
-  say('已存在，复用');
+// 2–4) 与 Workers Builds 共用建库、绑定与迁移逻辑。
+try {
+  prepareDatabase();
+} catch (error) {
+  fail('数据库初始化失败：' + error.message);
 }
-console.log('database_id = ' + databaseId);
-
-// 3) 写回 wrangler.toml：只替换 database_id 那一行，其余原样保留。
-const configPath = join(repo, 'wrangler.toml');
-const config = readFileSync(configPath, 'utf8');
-const next = config.replace(/^database_id = ".*"$/m, 'database_id = "' + databaseId + '"');
-if (next === config && !config.includes('database_id = "' + databaseId + '"')) {
-  fail('wrangler.toml 里找不到 database_id 行，请手动填写');
-}
-writeFileSync(configPath, next);
-console.log('wrangler.toml: database_id -> ' + databaseId);
-
-// 4) 迁移：必须在 deploy 之前，否则第一个请求会因为缺表而 500。
-say('应用远端数据库迁移');
-run(['d1', 'migrations', 'apply', dbName, '--remote']);
 
 // 5) 控制台：wrangler.toml 的 [assets] 指向 console/dist；先编一遍，失败信息比 deploy 阶段清楚。
 say('构建控制台（console/ -> console/dist）');

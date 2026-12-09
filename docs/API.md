@@ -5,6 +5,7 @@
 ## 鉴权
 
 - 登录成功后服务端下发 HttpOnly Cookie `orm_session`，有效期 30 天；使用设备、账号或会话接口时自动续期。
+- 网页刷新时通过 `GET /api/auth/me` 恢复登录。查询自身时，响应还包含 `session: { csrf, expiresAt }`，用于恢复写请求的 CSRF；不返回 Cookie 会话令牌，响应禁止缓存。管理员查询其他账号时不包含 `session`。
 - 写操作（POST / PATCH / DELETE）额外要求请求头 `X-CSRF-Token`，值取自登录响应的 `session.csrf`。
 - 未登录返回 401 `unauthorized`，会话过期返回 401 `session_expired`。
 - 所有响应是 JSON；错误响应形如 `{"ok":false,"error":"...","message":"..."}`，部分错误附带字段。

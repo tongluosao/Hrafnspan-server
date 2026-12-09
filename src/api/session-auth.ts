@@ -12,6 +12,7 @@ export interface AuthContext {
   userId: string;
   sessionId: string;
   csrf: string;
+  expiresAt: number;
 }
 
 interface SessionRow {
@@ -51,7 +52,7 @@ export async function authenticate(
   }
   return {
     ok: true,
-    auth: { userId: session.user_id, sessionId: session.id, csrf: session.csrf },
+    auth: { userId: session.user_id, sessionId: session.id, csrf: session.csrf, expiresAt: session.expires_at },
     renew: async (response) => {
       if (!response.ok || response.headers.has('set-cookie') || session.expires_at - now > SESSION_RENEWAL_THRESHOLD_MS) {
         return response;

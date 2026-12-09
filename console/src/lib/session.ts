@@ -1,6 +1,6 @@
 /**
  * 登录态只存在内存里：会话令牌是 HttpOnly Cookie，控制台只需要同一响应里的 session.csrf。
- * 不落 localStorage / sessionStorage：刷新后重新登录的代价远小于长期留存 CSRF。
+ * 不落 localStorage / sessionStorage：刷新后通过 Cookie 调用 /api/auth/me 恢复账号与 CSRF。
  */
 export interface ConsoleSession {
   /** 写操作要带的 X-CSRF-Token。 */

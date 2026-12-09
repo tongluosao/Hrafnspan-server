@@ -1,6 +1,6 @@
 /**
  * GET /api/auth/me：当前账号概要（含邮箱验证状态）。前端刷新时只有 Cookie，
- * 需要重新拿 emailVerified，故单独成一条而非塞进登录响应。
+ * 用它恢复账号与 CSRF；会话令牌仍只在 HttpOnly Cookie 中。
  * ?email= 仅管理员可用；普通账号查别人一律 403，避免变成「是否注册」的枚举探针。
  * 只读，GET 不需要 CSRF。
  */
@@ -45,6 +45,8 @@ export async function handleMe(
 
   return json({
     ok: true,
+    // Only the caller's own profile can be used to restore a console session.
+    ...(user.id === auth.userId ? { session: { csrf: auth.csrf, expiresAt: auth.expiresAt } } : {}),
     user: {
       id: user.id,
       email: user.email,

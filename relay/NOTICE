@@ -1,0 +1,16 @@
+Hrafnspan relay server
+Copyright (C) 2026 Hrafnspan contributors
+
+This component is AGPL-3.0-or-later; see LICENSE in this directory.
+The server repository's root MIT license does not relicense this component.
+
+Extracted from tongluosao/Hrafnspan, crates/hrafnspan-relay/src/lib.rs,
+main.rs and bandwidth.rs. STUN Binding response encoding was extracted
+from crates/hrafnspan-punch/src/lib.rs, retaining its original AGPL license.
+Client traversal modules, including the EasyTier-derived sym.rs algorithm,
+are not part of this source tree or its runtime dependency graph.
+
+Changes: separated protocol, server, client and STUN responder modules;
+removed desktop logging/panic helpers and client traversal dependencies.
+The initial imported component remains AGPL. Commit authorship alone does
+not establish authority to relicense all source under MIT.

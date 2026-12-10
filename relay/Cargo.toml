@@ -1,0 +1,27 @@
+[package]
+name = "hrafnspan-relay"
+version = "0.1.1"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Standalone Hrafnspan relay server without client NAT traversal"
+
+# Independent workspace: builds without a checkout of the desktop repository.
+[workspace]
+
+[features]
+default = ["server"]
+server = []
+
+[[bin]]
+name = "hrafnspan-relay"
+path = "src/main.rs"
+required-features = ["server"]
+
+[dependencies]
+thiserror = "2"
+clap = { version = "4", features = ["derive"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "net", "io-util", "time", "sync", "macros"] }
+hmac = "0.12"
+sha2 = "0.10"

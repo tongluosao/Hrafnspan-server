@@ -1,0 +1,19 @@
+{
+  "repository": "https://github.com/tongluosao/Hrafnspan",
+  "base_commit": "8f02e13300c3e82441614c687bfe53283b139be2",
+  "status": "local extraction; not yet committed",
+  "license": "AGPL-3.0-or-later",
+  "excluded": [
+    "client.rs",
+    "sym_punch.rs",
+    "hrafnspan-punch",
+    "hrafnspan-common"
+  ],
+  "source_sha256": {
+    "protocol.rs": "1defb40f672341c6de70ed36d4df6d6821f65e8caaf8460cd9af708ad84982b8",
+    "server.rs": "02e1dd6b746de54b74ce7b743dcf0fc8340005e7062b2b1596e7ca605c9af0e6",
+    "bandwidth.rs": "6bcfd9f5b0b66e1750d51c1b995d82fba6b56b104fb71a2dd1bd068d0be7135e",
+    "stun_server.rs": "605e8a3e3a7d0980bae5c126bbb0f076c74014a103eb79c69b37250be374bcf1",
+    "main.rs": "0fab9f477649f1ee1192072d5d1b50358ca0f0c13b0d8c00296c0089c5ab4169"
+  }
+}

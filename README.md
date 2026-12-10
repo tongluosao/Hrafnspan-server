@@ -74,4 +74,6 @@ npm run test:all        # 含控制台测试
 
 ## 许可
 
-MIT，见 [LICENSE](LICENSE)。
+账号、信令、管理台及原有脚本采用 MIT，见 [LICENSE](LICENSE)。
+
+独立中继组件 `relay/` 保留 **AGPL-3.0-or-later**，见 [relay/LICENSE](relay/LICENSE) 与 [relay/NOTICE](relay/NOTICE)。根目录 MIT 不覆盖该组件；许可核查与拆分记录见 [docs/RELAY-SPLIT-AUDIT.md](docs/RELAY-SPLIT-AUDIT.md)。

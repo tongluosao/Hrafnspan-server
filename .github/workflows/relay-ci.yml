@@ -1,0 +1,35 @@
+name: Relay CI
+on:
+  push:
+    branches: [main]
+    paths: ['relay/**', 'scripts/check-relay-boundary.mjs', '.github/workflows/relay-ci.yml']
+  pull_request:
+    branches: [main]
+    paths: ['relay/**', 'scripts/check-relay-boundary.mjs', '.github/workflows/relay-ci.yml']
+permissions:
+  contents: read
+concurrency:
+  group: relay-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  relay:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: relay
+      - run: cargo fmt --manifest-path relay/Cargo.toml -- --check
+      - run: node scripts/check-relay-boundary.mjs
+      - run: cargo test --manifest-path relay/Cargo.toml --locked
+      - run: cargo build --manifest-path relay/Cargo.toml --locked

@@ -1,0 +1,7 @@
+{
+  "repository": "https://github.com/tokio-rs/valuable",
+  "commit": "9efc29b6e58cef28f6566a47aa7e142a55fead77",
+  "file": "LICENSE",
+  "crate": "valuable",
+  "version": "0.1.1"
+}

@@ -1,0 +1,20 @@
+[Unit]
+Description=Hrafnspan relay server
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+EnvironmentFile=/etc/hrafnspan/relay.env
+ExecStart=/opt/hrafnspan-relay/hrafnspan-relay --listen 0.0.0.0:9802
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

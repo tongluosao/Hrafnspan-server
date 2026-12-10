@@ -10,3 +10,6 @@ console/public/docs/
 .dev.vars
 .env
 *.tsbuildinfo
+
+# Standalone Rust relay build output
+/relay/target/

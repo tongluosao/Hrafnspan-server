@@ -1,0 +1,51 @@
+name: Package Relay
+# Manual builds produce reviewable artifacts only; no Release is published.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            executable: hrafnspan-relay
+            source_arg: ''
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            executable: hrafnspan-relay
+            source_arg: ''
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            executable: hrafnspan-relay.exe
+            source_arg: --include-source
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: relay
+          key: package-${{ matrix.target }}
+      - run: node scripts/check-relay-boundary.mjs
+      - run: cargo test --manifest-path relay/Cargo.toml --locked --target ${{ matrix.target }}
+      - run: cargo build --manifest-path relay/Cargo.toml --locked --release --target ${{ matrix.target }}
+      - run: node scripts/package-relay.mjs --binary relay/target/${{ matrix.target }}/release/${{ matrix.executable }} --target ${{ matrix.target }} ${{ matrix.source_arg }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relay-${{ matrix.target }}
+          path: |
+            dist/relay/*.zip
+            dist/relay/*.tar.gz
+            dist/relay/*.sha256
+          if-no-files-found: error
